@@ -29,4 +29,9 @@ EXPOSE 5000
 HEALTHCHECK --interval=30s --timeout=5s --start-period=15s --retries=3 \
   CMD python -c "import urllib.request; urllib.request.urlopen('http://localhost:5000/api/health')" || exit 1
 
-CMD ["gunicorn", "app:app", "--bind", "0.0.0.0:5000", "--workers", "2", "--timeout", "120"]
+# ONE worker process, many threads. The rate limiter and the guest credit
+# counters live in process memory (app.py); with two workers each kept its own
+# copy, so every limit was silently doubled. The work is I/O-bound (OpenAI,
+# Clerk, Stripe, Postgres), so threads carry the concurrency. Do not raise
+# --workers without first moving that state to a shared store.
+CMD ["gunicorn", "app:app", "--bind", "0.0.0.0:5000", "--workers", "1", "--threads", "8", "--timeout", "120"]
