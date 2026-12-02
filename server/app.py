@@ -2,6 +2,8 @@ from flask import Flask, request, jsonify
 from flask_cors import CORS
 from flask_limiter import Limiter
 from flask_limiter.util import get_remote_address
+from werkzeug.exceptions import HTTPException
+from werkzeug.middleware.proxy_fix import ProxyFix
 import logging
 import time
 import os
@@ -43,9 +45,12 @@ load_dotenv()
 from config import validate_env
 validate_env()
 
-# Error reporting. Active only when SENTRY_DSN is set (production). The Flask
-# integration reports unhandled exceptions, i.e. real 5xx, and nothing else, so
-# a rejected upload or a 429 never becomes an alert.
+# Error reporting. Active only when SENTRY_DSN is set (production). Two things
+# reach Sentry: unhandled exceptions (Flask integration) AND every
+# logger.error / logger.exception call (the SDK's default logging integration).
+# So a client mistake must be answered with an api_error 4xx, never routed
+# through logger.exception, or a scanner's garbage becomes an alert. That is how
+# CUSHLABS-RESUME-TAILOR-2..5 happened (GitHub issue #48).
 import sentry_sdk
 from sentry_sdk.integrations.flask import FlaskIntegration
 
@@ -60,6 +65,15 @@ if os.getenv("SENTRY_DSN"):
 
 app = Flask(__name__)
 
+# The container sits behind exactly one proxy: Caddy on the Hetzner host, which
+# reaches it through the 127.0.0.1-bound published port. Without this, every
+# request arrives from the Docker gateway (172.18.0.1), so the per-IP limits
+# below were one bucket shared by every visitor on the internet (confirmed in
+# the production limiter log 2026-12-02). Caddy (v2.5+, no trusted_proxies set)
+# overwrites any client-supplied X-Forwarded-For with the real peer address, so
+# trusting exactly one hop is safe. Port 5000 is never exposed publicly.
+app.wsgi_app = ProxyFix(app.wsgi_app, x_for=1)
+
 # CORS configuration - allow requests from your frontend domain
 # In production, replace with your actual frontend URL
 CORS(app, resources={
@@ -70,7 +84,10 @@ CORS(app, resources={
     }
 })
 
-# Rate limiting - per-IP request throttling
+# Rate limiting - per-IP request throttling. In-process memory storage is
+# correct here only because gunicorn runs ONE worker process (see the
+# Dockerfile CMD): every thread shares this store. Adding workers or replicas
+# splits it, and each copy would count separately. Counters reset on deploy.
 limiter = Limiter(
     get_remote_address,
     app=app,
@@ -119,6 +136,34 @@ def rate_limit_exceeded(e):
         status_code=429,
         message="Too many requests. Please slow down and try again.",
     )
+
+
+@app.errorhandler(HTTPException)
+def http_error(e: HTTPException):
+    """Answer every other HTTP error (400, 404, 405, 413, 415...) in the API's
+    own JSON shape instead of Werkzeug's HTML page. These are client errors and
+    are deliberately not logged at error level."""
+    return api_error(
+        error_code=f"HTTP_{e.code}",
+        status_code=e.code or 500,
+        message=e.description or e.name,
+    )
+
+
+def _json_object_body() -> dict | None:
+    """The request body as a JSON object, or None when it is missing, not JSON,
+    sent with the wrong Content-Type, or a JSON value that is not an object.
+    Never raises, so a malformed body is a 400, not a 500."""
+    data = request.get_json(silent=True)
+    return data if isinstance(data, dict) else None
+
+
+def _optional_str(value, max_length: int = 200) -> str | None:
+    """A trimmed string capped at max_length, or None for anything else."""
+    if not isinstance(value, str):
+        return None
+    value = value.strip()
+    return value[:max_length] or None
 
 
 def _get_bearer_token() -> str | None:
@@ -227,8 +272,10 @@ def _validate_clerk_token(token: str):
 
 
 def _get_guest_identity() -> str:
-    ip = request.headers.get("X-Forwarded-For", "")
-    ip = ip.split(",")[0].strip() if ip else (request.remote_addr or "unknown")
+    # remote_addr is the real client address once ProxyFix has run. Reading
+    # X-Forwarded-For directly would trust whatever the client typed whenever
+    # the app is reached without Caddy in front.
+    ip = request.remote_addr or "unknown"
     ua = request.headers.get("User-Agent", "unknown")
     return f"{ip}|{ua}"
 
@@ -694,7 +741,7 @@ def analyze():
     
     try:
         # Get data from request
-        data = request.json
+        data = _json_object_body()
         if not data:
             return api_error(
                 error_code="ANALYZE_NO_DATA",
@@ -702,13 +749,14 @@ def analyze():
                 message="No data provided",
                 extra={"match_score": 0},
             )
-        
+
         # Get resume and job description text
         resume_text = data.get("resume", "")
         job_text = data.get("job_description", "")
-        
-        # Validate inputs - empty check
-        if not resume_text or not resume_text.strip():
+
+        # Validate inputs - type and empty check. A non-string (object, number,
+        # list, null) is treated the same as a missing field.
+        if not isinstance(resume_text, str) or not resume_text.strip():
             return api_error(
                 error_code="ANALYZE_RESUME_REQUIRED",
                 status_code=400,
@@ -717,7 +765,7 @@ def analyze():
                 extra={"match_score": 0},
             )
         
-        if not job_text or not job_text.strip():
+        if not isinstance(job_text, str) or not job_text.strip():
             return api_error(
                 error_code="ANALYZE_JOB_REQUIRED",
                 status_code=400,
@@ -884,8 +932,8 @@ def analyze():
                     user_id=user_id,
                     resume_text=resume_text,
                     job_description=job_text,
-                    job_title=data.get("job_title"),
-                    company_name=data.get("company_name"),
+                    job_title=_optional_str(data.get("job_title")),
+                    company_name=_optional_str(data.get("company_name")),
                     score=result.get("match_score", 0),
                     result_json=result,
                 )
@@ -926,11 +974,14 @@ def analyze():
             extra={"match_score": 0},
         )
 
-# Register Stripe routes (exempt from rate limiting — requests come from Stripe)
+# Register Stripe routes
 try:
-    from stripe_integration import register_stripe_routes, stripe_bp
+    from stripe_integration import register_stripe_routes, stripe_webhook
     register_stripe_routes(app)
-    limiter.exempt(stripe_bp)
+    # Exempt only the webhook. The other routes in this blueprint (checkout,
+    # subscription, claim, billing portal) are called by browsers and hit the
+    # Stripe API, so they keep the default per-IP limits.
+    limiter.exempt(stripe_webhook)
 except ImportError:
     logger.warning("Stripe integration not available - stripe_integration module not found")
 except Exception as e:

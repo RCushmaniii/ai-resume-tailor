@@ -154,14 +154,27 @@ def create_checkout_session():
     }
     """
     try:
-        data = request.json or {}
+        # silent=True: a malformed body or wrong Content-Type is a 400 below,
+        # not an exception. A JSON value that is not an object is treated as empty.
+        data = request.get_json(silent=True)
+        if not isinstance(data, dict):
+            data = {}
 
-        # Get price ID
+        # Resolve the price server-side. A caller-supplied priceId is honored
+        # only when it is one of this product's configured prices; otherwise any
+        # price on the Stripe account could be used to buy "pro" (the webhook
+        # grants pro for any completed checkout). The frontend sends only
+        # billingPeriod.
+        configured_prices = {p for p in STRIPE_CONFIG["prices"].values() if p}
         price_id = data.get("priceId")
         billing_period = data.get("billingPeriod", "monthly")
 
-        if not price_id or price_id in ["monthly", "annual"]:
-            price_id = STRIPE_CONFIG["prices"].get(billing_period)
+        if not isinstance(price_id, str) or price_id not in configured_prices:
+            price_id = (
+                STRIPE_CONFIG["prices"].get(billing_period)
+                if isinstance(billing_period, str)
+                else None
+            )
 
         if not price_id:
             return jsonify({"error": "Invalid billing period"}), 400
@@ -177,8 +190,9 @@ def create_checkout_session():
         else:
             # Guest checkout - require email in request
             email = data.get("email")
-            if not email:
+            if not isinstance(email, str) or not email.strip():
                 return jsonify({"error": "Email is required for guest checkout"}), 400
+            email = email.strip()
             user_id = None
             is_guest = True
 
@@ -330,7 +344,11 @@ def claim_subscription(user):
     }
     """
     try:
-        data = request.json or {}
+        # silent=True: a malformed body or wrong Content-Type is a 400 below,
+        # not an exception. A JSON value that is not an object is treated as empty.
+        data = request.get_json(silent=True)
+        if not isinstance(data, dict):
+            data = {}
         email = data.get("email")
 
         if not email:
