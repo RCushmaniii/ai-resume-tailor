@@ -14,7 +14,7 @@ import json
 import logging
 import hashlib
 from typing import Dict, Any, Optional, List
-from openai import OpenAI
+from openai import OpenAI, BadRequestError
 from dotenv import load_dotenv
 import time
 
@@ -46,6 +46,38 @@ load_dotenv()
 
 # Initialize OpenAI client
 client = OpenAI(api_key=os.getenv("OPENAI_API_KEY"))
+
+# Reasoning models (gpt-5.5, the gpt-6 family, o-series) reject any temperature
+# other than the default. Learned at runtime so OPENAI_MODEL can change without
+# a code change; see _create_extraction_completion.
+_models_without_temperature: set[str] = set()
+
+
+def _create_extraction_completion(model: str, messages: list[dict]):
+    """Call chat completions with parameters every current model accepts.
+
+    - max_completion_tokens, not max_tokens: GPT-5+ rejects max_tokens, and on
+      reasoning models the budget also covers hidden reasoning tokens, so it is
+      sized well above the ~1,000-2,000 visible tokens an extraction needs.
+    - temperature=0 where the model allows it (determinism). A model that
+      rejects it is retried once with reasoning_effort="low" and remembered.
+    """
+    params = {
+        "model": model,
+        "response_format": {"type": "json_object"},
+        "messages": messages,
+        "max_completion_tokens": 8000,
+        "seed": 42,
+    }
+    if model not in _models_without_temperature:
+        try:
+            return client.chat.completions.create(**params, temperature=0)
+        except BadRequestError as e:
+            if "temperature" not in str(e):
+                raise
+            logger.info(f"Model {model} rejects temperature; using reasoning_effort=low")
+            _models_without_temperature.add(model)
+    return client.chat.completions.create(**params, reasoning_effort="low")
 
 # ═══════════════════════════════════════════════════════════════════════════
 # CACHING FOR CONSISTENCY
@@ -204,17 +236,13 @@ def analyze_resume(
             logger.info("Using cached extraction (ensuring consistent results)")
             ai_extraction = cached_result
         else:
-            # Call OpenAI with deterministic settings
-            response = client.chat.completions.create(
+            # Call OpenAI with deterministic settings where the model allows
+            response = _create_extraction_completion(
                 model=os.getenv("OPENAI_MODEL", "gpt-4o"),
-                response_format={"type": "json_object"},
                 messages=[
                     {"role": "system", "content": EXTRACTION_PROMPT},
                     {"role": "user", "content": user_prompt}
                 ],
-                temperature=0,      # Maximum determinism
-                max_tokens=3000,
-                seed=42,            # Fixed seed for reproducibility
             )
             
             ai_extraction = parse_extraction_response(response)
