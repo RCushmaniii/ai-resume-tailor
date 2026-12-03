@@ -1,6 +1,6 @@
-"""Signed-in analyses: profile created on first use, credits reserved
-atomically and refunded on failure, and nothing the user submitted is stored.
-Database, Clerk and OpenAI are mocked."""
+"""Signed-in analyses: sign-in required, profile created on first use,
+credits reserved atomically and refunded on failure, and nothing the user
+submitted is stored. Database, Clerk and OpenAI are mocked."""
 
 import json
 
@@ -124,3 +124,15 @@ def test_submitted_text_is_never_written_to_the_database(client, signed_in, monk
     monkeypatch.setattr(database, "save_analysis_with_credit", must_not_be_called)
     assert _analyze(client).status_code == 200
     assert not hasattr(app_module, "save_analysis_with_credit")
+
+
+@pytest.mark.parametrize("auth", [None, "forged"])
+def test_unauthenticated_requests_get_401_and_never_reach_openai(client, signed_in, monkeypatch, auth):
+    def must_not_run(r, j):
+        raise AssertionError("OpenAI must not be called without a valid sign-in")
+
+    monkeypatch.setattr(app_module, "analyze_resume", must_not_run)
+    response = _analyze(client, token=auth)
+    assert response.status_code == 401
+    assert response.get_json()["error_code"] == "AUTH_REQUIRED"
+    assert signed_in["reserve_calls"] == 0

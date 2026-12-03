@@ -106,7 +106,6 @@ Visit `http://localhost:5173`
 | Variable                     | Description                           |
 | ---------------------------- | ------------------------------------- |
 | `VITE_CLERK_PUBLISHABLE_KEY` | Clerk publishable key                 |
-| `VITE_GUEST_CREDITS_TOTAL`   | Free analyses for guests (default: 5) |
 
 **Backend (.env):**
 
@@ -183,7 +182,7 @@ pnpm verify    # typecheck + lint + build
 - [x] Stripe webhook signature verification
 - [x] Clerk webhook signature verification (svix)
 - [x] Environment variables for all secrets (never hardcoded)
-- [x] Rate limiting via guest credit system
+- [x] Per-account credits in Postgres plus per-IP rate limits on `/api/analyze`
 
 ## Results
 

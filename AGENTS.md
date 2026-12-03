@@ -152,7 +152,6 @@ docs/                 # Comprehensive documentation
 
 ```
 VITE_CLERK_PUBLISHABLE_KEY=pk_...
-VITE_GUEST_CREDITS_TOTAL=5
 ```
 
 There is no API URL setting. Every call goes to same-origin `/api` (`client/src/lib/apiBase.ts`): Caddy routes it in production, the Vite dev server proxies it to `localhost:5000` in development. A stale `VITE_API_URL` pointing at the retired Render backend took the analyzer down from 2026-06-19 to 2026-12-02, so the setting was removed rather than corrected. A test fails if it comes back.
@@ -199,9 +198,10 @@ curl http://localhost:5000/api/health
 
 ## Current Priorities (from Roadmap)
 
-1. **Wire signed-in users to the backend** - The frontend never sends the Clerk token to `/api/analyze`, and production has no rows in `profiles`, so every visitor runs on the in-memory guest path (credits keyed on IP + User-Agent, reset on deploy, nothing saved). Pro tier and analysis history cannot work until this is fixed.
-2. **Stripe and Clerk live instances** - Production runs on test instances.
-3. **Analysis History** - Backend API endpoints for CRUD operations (depends on 1)
+1. **Stripe and Clerk live instances** - Production runs on test instances.
+2. **Analysis History** - Needs a product decision first: the FAQ promises "We do not store your data", and `/api/analyze` stores nothing the user submitted. History means either storing only derived results (score, job title) or an explicit opt-in plus new FAQ copy.
+
+**Signed-in credits (done 2026-12-03):** `/api/analyze` requires a Clerk token (401 `AUTH_REQUIRED` otherwise). The first request creates the profile (`get_or_create_profile` in `server/app.py`); nothing depends on the Clerk `user.created` webhook, which never delivered. A credit is reserved atomically before the OpenAI call and refunded if the analysis fails. Free = 3 total, Pro = 50 per period (`server/database.py`).
 
 Sentry is done for the backend (`server/app.py`) and the frontend (`client/src/lib/sentry.ts`).
 

@@ -155,53 +155,57 @@ export function SubscriptionProvider({ children }: SubscriptionProviderProps) {
   const { isSignedIn, isLoaded, getToken } = useAuth();
   const { user } = useUser();
 
-  const loadSubscriptionStatus = useCallback(async (signedIn: boolean): Promise<void> => {
-    setIsLoading(true);
-    try {
-      if (!signedIn) {
-        // Not signed in — default to free tier (auth gate will redirect to signup)
-        setTier(TIERS.FREE);
-        setUsage({
-          analysesUsed: 0,
-          analysesLimit: FEATURE_ACCESS.analysisLimit[TIERS.FREE],
-          periodEnd: null,
-        });
-      } else {
-        // Authenticated user - fetch subscription from API
-        const token = await getToken();
-        const apiUrl = API_BASE;
-        const response = await fetch(`${apiUrl}/subscription`, {
-          headers: {
-            'Authorization': `Bearer ${token}`,
-          },
-        });
-
-        if (response.ok) {
-          const data = await response.json();
-          const userTier = (data.tier as TierType) || TIERS.FREE;
-          setTier(userTier);
-          setSubscription(data.subscription || null);
-          setUsage({
-            analysesUsed: data.analyses_used || 0,
-            analysesLimit: FEATURE_ACCESS.analysisLimit[userTier],
-            periodEnd: data.period_end || null,
-          });
-        } else {
+  const loadSubscriptionStatus = useCallback(
+    async (signedIn: boolean): Promise<void> => {
+      setIsLoading(true);
+      try {
+        if (!signedIn) {
+          // Not signed in — default to free tier (auth gate will redirect to signup)
           setTier(TIERS.FREE);
           setUsage({
             analysesUsed: 0,
             analysesLimit: FEATURE_ACCESS.analysisLimit[TIERS.FREE],
             periodEnd: null,
           });
+        } else {
+          // Authenticated user - fetch subscription from API
+          const token = await getToken();
+          const apiUrl = API_BASE;
+          const response = await fetch(`${apiUrl}/subscription`, {
+            headers: {
+              Authorization: `Bearer ${token}`,
+            },
+          });
+
+          if (response.ok) {
+            const data = await response.json();
+            const userTier = (data.tier as TierType) || TIERS.FREE;
+            setTier(userTier);
+            setSubscription(data.subscription || null);
+            setUsage({
+              analysesUsed: data.analyses_used || 0,
+              // The server's profile is the source of truth for the limit.
+              analysesLimit: data.analyses_limit ?? FEATURE_ACCESS.analysisLimit[userTier],
+              periodEnd: data.period_end || null,
+            });
+          } else {
+            setTier(TIERS.FREE);
+            setUsage({
+              analysesUsed: 0,
+              analysesLimit: FEATURE_ACCESS.analysisLimit[TIERS.FREE],
+              periodEnd: null,
+            });
+          }
         }
+      } catch (error) {
+        console.error('Failed to load subscription status:', error);
+        setTier(TIERS.FREE);
+      } finally {
+        setIsLoading(false);
       }
-    } catch (error) {
-      console.error('Failed to load subscription status:', error);
-      setTier(TIERS.FREE);
-    } finally {
-      setIsLoading(false);
-    }
-  }, [getToken]);
+    },
+    [getToken]
+  );
 
   // Load subscription when auth state changes
   useEffect(() => {
@@ -209,11 +213,14 @@ export function SubscriptionProvider({ children }: SubscriptionProviderProps) {
     loadSubscriptionStatus(isSignedIn ?? false);
   }, [isLoaded, isSignedIn, user?.id, loadSubscriptionStatus]);
 
-  const hasFeature = useCallback((featureName: FeatureType): boolean => {
-    const allowedTiers = FEATURE_ACCESS.features[featureName];
-    if (!allowedTiers) return false;
-    return allowedTiers.includes(tier);
-  }, [tier]);
+  const hasFeature = useCallback(
+    (featureName: FeatureType): boolean => {
+      const allowedTiers = FEATURE_ACCESS.features[featureName];
+      if (!allowedTiers) return false;
+      return allowedTiers.includes(tier);
+    },
+    [tier]
+  );
 
   const hasAnalysesRemaining = useCallback((): boolean => {
     return usage.analysesUsed < usage.analysesLimit;
@@ -255,11 +262,7 @@ export function SubscriptionProvider({ children }: SubscriptionProviderProps) {
     TIER_INFO,
   };
 
-  return (
-    <SubscriptionContext.Provider value={value}>
-      {children}
-    </SubscriptionContext.Provider>
-  );
+  return <SubscriptionContext.Provider value={value}>{children}</SubscriptionContext.Provider>;
 }
 
 /**
