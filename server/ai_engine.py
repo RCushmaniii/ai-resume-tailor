@@ -238,7 +238,7 @@ def analyze_resume(
         else:
             # Call OpenAI with deterministic settings where the model allows
             response = _create_extraction_completion(
-                model=os.getenv("OPENAI_MODEL", "gpt-4o"),
+                model=os.getenv("OPENAI_MODEL", "gpt-5.4-mini"),
                 messages=[
                     {"role": "system", "content": EXTRACTION_PROMPT},
                     {"role": "user", "content": user_prompt}
