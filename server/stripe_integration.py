@@ -276,53 +276,27 @@ def get_subscription(user):
     """
     Get user's current subscription status.
     """
+    # The profile is the source of truth: the Stripe webhook writes tier and
+    # period into it, and /api/analyze counts usage against it. The previous
+    # version asked Stripe for "the customer with this email", but Clerk's
+    # session token carries no email, so Customer.list(email=None) returned
+    # whichever customer came first.
     try:
-        # In production, fetch from your database
-        # For now, check Stripe directly
-        
-        customer_email = user.get("email")
-        customers = stripe.Customer.list(email=customer_email, limit=1)
-        
-        if not customers.data:
-            return jsonify({
-                "tier": "free",
-                "subscription": None,
-                "analyses_used": 0,  # Fetch from your database
-            })
-        
-        customer = customers.data[0]
-        
-        # Get active subscriptions
-        subscriptions = stripe.Subscription.list(
-            customer=customer.id,
-            status="active",
-            limit=1
-        )
-        
-        if not subscriptions.data:
-            return jsonify({
-                "tier": "free",
-                "subscription": None,
-                "analyses_used": 0,
-            })
-        
-        sub = subscriptions.data[0]
-        
+        from app import get_or_create_profile
+
+        profile = get_or_create_profile(user["id"])
+        tier = profile.get("subscription_tier") or "free"
+        period_end = profile.get("subscription_period_end")
+        status = profile.get("subscription_status") or "none"
+
         return jsonify({
-            "tier": "pro",
-            "subscription": {
-                "id": sub.id,
-                "status": sub.status,
-                "current_period_end": sub.current_period_end,
-                "cancel_at_period_end": sub.cancel_at_period_end,
-            },
-            "analyses_used": 0,  # Fetch from your database
-            "period_end": datetime.fromtimestamp(sub.current_period_end).isoformat(),
+            "tier": tier,
+            "subscription": {"status": status} if tier == "pro" else None,
+            "analyses_used": profile.get("analyses_used_this_period") or 0,
+            "analyses_limit": profile.get("analyses_limit"),
+            "period_end": period_end.isoformat() if hasattr(period_end, "isoformat") else period_end,
         })
-        
-    except stripe.error.StripeError as e:
-        logger.error(f"Stripe error: {e}")
-        return jsonify({"error": str(e)}), 400
+
     except Exception as e:
         logger.error(f"Subscription fetch error: {e}")
         return jsonify({"error": "Failed to fetch subscription"}), 500

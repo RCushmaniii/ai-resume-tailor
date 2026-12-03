@@ -45,14 +45,25 @@ def get_db():
 # Profile Operations
 # =========================================================================
 
+# What the site advertises everywhere (pricing page, sign-in gate, header badge):
+# Free = 3 analyses total, Pro = 50 per billing period. The schema's column
+# default (5) predates that copy, so every insert sets the limit explicitly.
+FREE_ANALYSES_LIMIT = 3
+PRO_ANALYSES_LIMIT = 50
+
+
 def ensure_profile(user_id: str, email: str = None, full_name: str = None, avatar_url: str = None):
-    """Create a profile if it doesn't exist, or return the existing one."""
+    """Create a profile if it doesn't exist, or return the existing one.
+
+    Safe to call on every request: an existing row keeps its usage and limit,
+    and only fills in contact fields that were missing.
+    """
     with get_db() as conn:
         with conn.cursor() as cur:
             cur.execute(
                 """
-                INSERT INTO profiles (id, email, full_name, avatar_url)
-                VALUES (%s, %s, %s, %s)
+                INSERT INTO profiles (id, email, full_name, avatar_url, analyses_limit)
+                VALUES (%s, %s, %s, %s, %s)
                 ON CONFLICT (id) DO UPDATE SET
                     email = COALESCE(EXCLUDED.email, profiles.email),
                     full_name = COALESCE(EXCLUDED.full_name, profiles.full_name),
@@ -60,7 +71,7 @@ def ensure_profile(user_id: str, email: str = None, full_name: str = None, avata
                     updated_at = NOW()
                 RETURNING *
                 """,
-                (user_id, email, full_name, avatar_url),
+                (user_id, email, full_name, avatar_url, FREE_ANALYSES_LIMIT),
             )
             return cur.fetchone()
 
@@ -207,6 +218,47 @@ def delete_analysis(analysis_id: str, user_id: str):
 # Subscription / Credit Operations
 # =========================================================================
 
+def reserve_analysis_credit(user_id: str):
+    """Atomically take one credit if any are left.
+
+    Returns {"analyses_used_this_period", "analyses_limit"} after the
+    increment, or None when the user is already at their limit. Doing the
+    check and the increment in one UPDATE means two parallel requests can
+    never both spend the last credit.
+    """
+    with get_db() as conn:
+        with conn.cursor() as cur:
+            cur.execute(
+                """
+                UPDATE profiles
+                SET analyses_used_this_period = analyses_used_this_period + 1,
+                    updated_at = NOW()
+                WHERE id = %s
+                  AND analyses_used_this_period < analyses_limit
+                RETURNING analyses_used_this_period, analyses_limit
+                """,
+                (user_id,),
+            )
+            return cur.fetchone()
+
+
+def refund_analysis_credit(user_id: str):
+    """Give back a credit taken by reserve_analysis_credit when the analysis failed."""
+    with get_db() as conn:
+        with conn.cursor() as cur:
+            cur.execute(
+                """
+                UPDATE profiles
+                SET analyses_used_this_period = GREATEST(analyses_used_this_period - 1, 0),
+                    updated_at = NOW()
+                WHERE id = %s
+                RETURNING analyses_used_this_period, analyses_limit
+                """,
+                (user_id,),
+            )
+            return cur.fetchone()
+
+
 def increment_analysis_usage(user_id: str):
     """Increment the analysis usage counter for a user."""
     with get_db() as conn:
@@ -245,7 +297,7 @@ def update_subscription(user_id: str, tier: str, subscription_data: dict):
 
         # Pro tier: set higher limits and reset usage
         if tier == "pro" and subscription_data.get("status") in ["active", "trialing"]:
-            update_data["analyses_limit"] = 50
+            update_data["analyses_limit"] = PRO_ANALYSES_LIMIT
             update_data["analyses_used_this_period"] = 0
             if subscription_data.get("current_period_end"):
                 period_end = subscription_data["current_period_end"]
@@ -254,7 +306,7 @@ def update_subscription(user_id: str, tier: str, subscription_data: dict):
 
         # Downgrade to free
         if tier == "free":
-            update_data["analyses_limit"] = 5
+            update_data["analyses_limit"] = FREE_ANALYSES_LIMIT
             update_data["subscription_period_end"] = None
             update_data["analyses_reset_date"] = None
 
