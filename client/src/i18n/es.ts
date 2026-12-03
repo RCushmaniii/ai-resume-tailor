@@ -270,7 +270,7 @@ export const es = {
         },
         step2: {
           title: "La IA analiza",
-          description: "GPT-4 compara tu CV con los requisitos en segundos.",
+          description: "La IA compara tu CV con los requisitos en segundos.",
         },
         step3: {
           title: "Aplica los cambios",
@@ -295,7 +295,7 @@ export const es = {
         },
         q2: {
           question: "¿Qué modelo de IA impulsa esto?",
-          answer: "Usamos GPT-4, el modelo de lenguaje líder en la industria, para asegurar que el análisis de tu currículum sea preciso, consciente del contexto y coincida con el nivel de comprensión humana de los requisitos del trabajo.",
+          answer: "Usamos los modelos de lenguaje de OpenAI. Antes de cambiar a una versión nueva, la probamos con currículums y vacantes de ejemplo. Además, configuramos cada análisis para que el mismo CV y la misma vacante den resultados consistentes.",
         },
         q3: {
           question: "¿Funciona para todas las industrias?",

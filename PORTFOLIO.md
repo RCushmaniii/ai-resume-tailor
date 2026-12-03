@@ -58,7 +58,7 @@ problem_solved: |
   The Latin American market is further underserved by English-only tools.
 
 solution: |
-  GPT-4 returns structured JSON with a match score, keyword gaps, and severity-coded
+  The model returns structured JSON with a match score, keyword gaps, and severity-coded
   suggestions, all parsed into type-safe TypeScript interfaces on the frontend. Guests
   get 5 free analyses with no account required, so the product delivers value before
   asking for anything in return. Full bilingual i18n makes English and Spanish first-class
@@ -82,7 +82,7 @@ tech_stack:
   - 'React 19'
   - 'TypeScript'
   - 'Flask / Python 3.11'
-  - 'OpenAI GPT-4'
+  - 'OpenAI API'
   - 'Stripe'
   - 'Clerk'
   - 'Neon PostgreSQL'
@@ -115,7 +115,7 @@ health_status:
 
 AI Resume Tailor is a bilingual SaaS application that helps job seekers understand exactly why their resumes get rejected by Applicant Tracking Systems and what to do about it. Users paste their resume and a job description, and the system returns a structured analysis with a match score, missing keywords, and severity-coded suggestions.
 
-The application runs a React 19 frontend deployed on Vercel with a Flask backend on Render. The AI engine uses OpenAI GPT-4 with structured JSON output and ATS-focused prompts to deliver deterministic, actionable feedback. Authentication is handled by Clerk (Google, LinkedIn, email/password), payments by Stripe with embedded checkout, and user data lives in Neon serverless Postgres.
+The application runs a React 19 frontend and a Flask backend, self-hosted on a Hetzner VPS behind Caddy. The AI engine uses OpenAI language models (currently gpt-5.4-mini) with structured JSON output and ATS-focused prompts to deliver deterministic, actionable feedback. Authentication is handled by Clerk (Google, LinkedIn, email/password), payments by Stripe with embedded checkout, and user data lives in Neon serverless Postgres.
 
 The product is designed around zero friction — guests get 5 free analyses with no signup required. Privacy is enforced by architecture: no resume data is stored, and all processing happens in real time.
 
@@ -128,7 +128,7 @@ The product is designed around zero friction — guests get 5 free analyses with
 
 ## The Solution
 
-**Structured ATS Analysis:** GPT-4 returns structured JSON with a match score, keyword gaps, and severity-coded suggestions — all parsed into type-safe TypeScript interfaces on the frontend.
+**Structured ATS Analysis:** The model returns structured JSON with a match score, keyword gaps, and severity-coded suggestions — all parsed into type-safe TypeScript interfaces on the frontend.
 
 **Zero-Friction Access:** Guest users get 5 free analyses with no account required. The product delivers value before asking for anything in return.
 
@@ -138,7 +138,7 @@ The product is designed around zero friction — guests get 5 free analyses with
 
 ## Technical Highlights
 
-- **Structured JSON Output:** GPT-4 with strict JSON mode and low temperature (0.1) for deterministic responses
+- **Structured JSON Output:** JSON mode with temperature 0 and a fixed seed where the model supports them, for consistent responses
 - **Type-Safe API Contract:** TypeScript interfaces with union types and transformation functions for backward compatibility
 - **Modular Analysis Engine:** Separate scoring, keyword extraction, and suggestion modules — each independently testable
 - **Severity-Coded UI:** Red/amber/blue visual hierarchy maps directly to AI output severity levels

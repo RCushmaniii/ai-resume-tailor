@@ -272,7 +272,7 @@ export const en = {
         },
         step2: {
           title: "AI Analyzes",
-          description: "GPT-4 compares your resume to job requirements in seconds.",
+          description: "AI compares your resume to the job requirements in seconds.",
         },
         step3: {
           title: "Apply Changes",
@@ -297,7 +297,7 @@ export const en = {
         },
         q2: {
           question: "What AI model powers this?",
-          answer: "We use GPT-4, the industry-leading language model, to ensure your resume analysis is accurate, context-aware, and matches human-level understanding of job requirements.",
+          answer: "We use OpenAI’s language models. Before switching to a newer version, we test it on sample resumes and job postings. Every analysis is also configured so the same resume and job posting give consistent results.",
         },
         q3: {
           question: "Does it work for all industries?",

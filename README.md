@@ -20,7 +20,7 @@
 
 AI Resume Tailor is a bilingual (EN/ES) SaaS application that helps job seekers understand exactly why Applicant Tracking Systems reject their resumes and what to do about it. Users paste a resume and a job description, and the system returns a structured analysis: a 0-100 match score, missing keywords with severity coding, and actionable optimization suggestions.
 
-The product runs a React 19 frontend with a Flask backend, self-hosted on a Hetzner VPS behind Caddy. OpenAI GPT-4 handles analysis through ATS-focused prompts with structured JSON output. Authentication flows through Clerk (Google, LinkedIn, email/password), payments through Stripe embedded checkout, and user data through Neon serverless Postgres.
+The product runs a React 19 frontend with a Flask backend, self-hosted on a Hetzner VPS behind Caddy. OpenAI language models (set by `OPENAI_MODEL`, currently gpt-5.4-mini) handle analysis through ATS-focused prompts with structured JSON output. Authentication flows through Clerk (Google, LinkedIn, email/password), payments through Stripe embedded checkout, and user data through Neon serverless Postgres.
 
 The design prioritizes zero friction — guests get 5 free analyses with no signup required — and privacy by architecture: no resume data is stored, all processing happens in a single request/response cycle.
 
@@ -34,7 +34,7 @@ The result: job seekers waste time tailoring resumes by intuition, with no feedb
 
 ## The Solution
 
-**Structured ATS Analysis:** The AI engine mimics enterprise ATS behavior (Taleo, Greenhouse) through carefully engineered prompts. GPT-4 returns structured JSON — match score, keyword gaps, severity-coded suggestions — parsed into type-safe TypeScript interfaces on the frontend.
+**Structured ATS Analysis:** The AI engine mimics enterprise ATS behavior (Taleo, Greenhouse) through carefully engineered prompts. The model returns structured JSON — match score, keyword gaps, severity-coded suggestions — parsed into type-safe TypeScript interfaces on the frontend.
 
 **Zero-Friction Access:** Guest users get 5 free analyses before any signup prompt. The product delivers value first, asks for commitment second. Credit tracking uses local storage for guests with server-side validation for authenticated users.
 
@@ -44,7 +44,7 @@ The result: job seekers waste time tailoring resumes by intuition, with no feedb
 
 ## Technical Highlights
 
-- **Structured JSON Output:** GPT-4 with strict JSON mode and low temperature (0.1) for deterministic, parseable responses
+- **Structured JSON Output:** JSON mode with temperature 0 and a fixed seed where the model supports them, plus caching, for consistent, parseable responses
 - **Type-Safe API Contract:** TypeScript interfaces with union types and transformation functions for backward compatibility across API versions
 - **Modular Analysis Engine:** Separate scoring, keyword extraction, and suggestion modules — each independently testable
 - **Severity-Coded UI:** Red/amber/blue visual hierarchy maps directly to AI output severity levels
