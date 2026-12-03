@@ -16,7 +16,7 @@ CREATE TABLE IF NOT EXISTS profiles (
   subscription_status TEXT DEFAULT 'none',
   subscription_period_end TIMESTAMPTZ,
   analyses_used_this_period INTEGER DEFAULT 0,
-  analyses_limit INTEGER DEFAULT 5,
+  analyses_limit INTEGER DEFAULT 3,  -- Free tier: 3 total (Pro sets 50)
   analyses_reset_date TIMESTAMPTZ,
   guest_analyses_transferred BOOLEAN DEFAULT false,
   created_at TIMESTAMPTZ DEFAULT NOW(),

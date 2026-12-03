@@ -17,7 +17,13 @@ from dotenv import load_dotenv
 from ai_engine import analyze_resume
 
 # Import database helpers
-from database import get_profile, save_analysis_with_credit, reset_usage
+from database import (
+    ensure_profile,
+    get_profile,
+    refund_analysis_credit,
+    reserve_analysis_credit,
+    reset_usage,
+)
 
 # Configure structured JSON logging
 from pythonjsonlogger.json import JsonFormatter
@@ -248,6 +254,9 @@ def _validate_clerk_token(token: str):
             rsa_key,
             algorithms=["RS256"],
             options={"verify_aud": False},
+            # Clerk session tokens live ~60 s and carry nbf/iat; a few seconds
+            # of clock drift between Clerk and this box must not reject them.
+            leeway=10,
         )
 
         user_id = payload.get("sub")
@@ -269,6 +278,54 @@ def _validate_clerk_token(token: str):
     except Exception as e:
         logger.error(f"Error validating Clerk token: {e}")
         return None
+
+
+def _fetch_clerk_user(user_id: str) -> dict:
+    """Email, name and avatar from the Clerk Backend API. Clerk's default
+    session token carries only the user ID, so the profile is filled in from
+    here. Returns empty values on any failure: a profile without an email
+    still works."""
+    empty = {"email": None, "full_name": None, "avatar_url": None}
+    secret = os.getenv("CLERK_SECRET_KEY", "").strip()
+    if not secret:
+        return empty
+    try:
+        resp = requests.get(
+            f"https://api.clerk.com/v1/users/{user_id}",
+            headers={"Authorization": f"Bearer {secret}"},
+            timeout=5,
+        )
+        if resp.status_code != 200:
+            logger.warning(f"Clerk user lookup for {user_id} returned {resp.status_code}")
+            return empty
+        data = resp.json()
+    except Exception as e:
+        logger.warning(f"Clerk user lookup for {user_id} failed: {e}")
+        return empty
+
+    emails = data.get("email_addresses") or []
+    primary_id = data.get("primary_email_address_id")
+    email = next((e.get("email_address") for e in emails if e.get("id") == primary_id), None)
+    if not email and emails:
+        email = emails[0].get("email_address")
+    full_name = f"{data.get('first_name') or ''} {data.get('last_name') or ''}".strip() or None
+    return {"email": email, "full_name": full_name, "avatar_url": data.get("image_url")}
+
+
+def get_or_create_profile(user_id: str) -> dict:
+    """The user's profile, created on first use.
+
+    The Clerk user.created webhook was never delivering (production had zero
+    profiles on 2026-12-03), so the backend does not depend on it: the first
+    authenticated request creates the row with the free-tier limit.
+    """
+    profile = get_profile(user_id)
+    if profile:
+        return profile
+    clerk_user = _fetch_clerk_user(user_id)
+    profile = ensure_profile(user_id, **clerk_user)
+    logger.info(f"Created profile for Clerk user {user_id} on first request")
+    return profile
 
 
 def _get_guest_identity() -> str:
@@ -853,9 +910,9 @@ def analyze():
         # --- Usage enforcement (database-backed for users, in-memory for guests) ---
         if user_id:
             try:
-                profile = get_profile(user_id)
+                profile = get_or_create_profile(user_id)
             except Exception as e:
-                logger.error(f"Database error fetching profile for {user_id}: {e}")
+                logger.error(f"Database error loading profile for {user_id}: {e}")
                 return api_error(
                     error_code="INTERNAL_ERROR",
                     status_code=500,
@@ -863,17 +920,7 @@ def analyze():
                     extra={"match_score": 0},
                 )
 
-            if not profile:
-                return api_error(
-                    error_code="PROFILE_NOT_FOUND",
-                    status_code=403,
-                    message="User profile not found. Please sign out and sign back in.",
-                    extra={"match_score": 0},
-                )
-
-            tier = profile.get("subscription_tier", "free")
-            used = profile.get("analyses_used_this_period", 0) or 0
-            total = profile.get("analyses_limit", 5) or 5
+            tier = profile.get("subscription_tier") or "free"
             reset_date = profile.get("analyses_reset_date")
 
             # Pro users: reset usage if billing period has rolled over
@@ -884,14 +931,15 @@ def analyze():
                 if datetime.now(timezone.utc) >= reset_dt:
                     try:
                         reset_usage(user_id)
-                        used = 0
                         logger.info(f"Reset usage for pro user {user_id} (period expired)")
                     except Exception as e:
                         logger.error(f"Failed to reset usage for {user_id}: {e}")
 
-            remaining = max(0, total - used)
-
-            if used >= total:
+            # Take the credit up front, atomically, so parallel requests cannot
+            # both spend the last one. Refunded below if the analysis fails.
+            reservation = reserve_analysis_credit(user_id)
+            if not reservation:
+                total = profile.get("analyses_limit") or 0
                 error_code = (
                     "ANALYZE_CREDITS_EXCEEDED_PRO" if tier == "pro"
                     else "ANALYZE_CREDITS_EXCEEDED_REGISTERED"
@@ -903,11 +951,14 @@ def analyze():
                     extra={
                         "match_score": 0,
                         "credits_total": total,
-                        "credits_used": used,
+                        "credits_used": total,
                         "credits_remaining": 0,
                         "subscription_tier": tier,
                     },
                 )
+            used = reservation["analyses_used_this_period"]
+            total = reservation["analyses_limit"]
+            remaining = max(0, total - used)
         else:
             guest_limit = int(os.getenv("GUEST_CREDITS_TOTAL", "3"))
             guest_id = _get_guest_identity()
@@ -928,28 +979,30 @@ def analyze():
                 )
 
         # --- Run AI analysis ---
-        result = analyze_resume(resume_text, job_text)
+        # Nothing the user submitted is written to the database: the site
+        # promises "We do not store your data" (FAQ). Only the usage counter
+        # on the profile changes.
+        try:
+            result = analyze_resume(resume_text, job_text)
+        except Exception:
+            if user_id:
+                refund_analysis_credit(user_id)
+            raise
 
-        # --- Persist usage ---
-        if user_id:
-            try:
-                save_result = save_analysis_with_credit(
-                    user_id=user_id,
-                    resume_text=resume_text,
-                    job_description=job_text,
-                    job_title=_optional_str(data.get("job_title")),
-                    company_name=_optional_str(data.get("company_name")),
-                    score=result.get("match_score", 0),
-                    result_json=result,
-                )
-                used = total - save_result.get("credits_remaining", 0)
-                remaining = save_result.get("credits_remaining", 0)
-            except Exception as e:
-                logger.error(f"Failed to save analysis for {user_id}: {e}")
-                # Analysis succeeded — return results even if save failed
-                used += 1
-                remaining = max(0, total - used)
-        else:
+        # analyze_resume reports its own failures as {"error": ...} rather than
+        # raising. Never charge a credit for those.
+        if result.get("error"):
+            if user_id:
+                refund_analysis_credit(user_id)
+            logger.error(f"Analysis failed: {result.get('error')}")
+            return api_error(
+                error_code="ANALYSIS_FAILED",
+                status_code=502,
+                message="The analysis could not be completed. Please try again; no credit was used.",
+                extra={"match_score": 0},
+            )
+
+        if not user_id:
             guest_id = _get_guest_identity()
             _usage_counts_guest[guest_id] = int(_usage_counts_guest.get(guest_id, 0)) + 1
             used = int(_usage_counts_guest[guest_id])
