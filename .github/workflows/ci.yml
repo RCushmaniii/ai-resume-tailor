@@ -30,7 +30,9 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - name: Lint
         run: pnpm lint
-        continue-on-error: true
+      # Typechecking happens inside Build (tsc -b), so there is no separate step.
+      - name: Frontend tests
+        run: pnpm test:client
       - name: Build
         run: pnpm build
         env:

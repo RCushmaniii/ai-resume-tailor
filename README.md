@@ -105,7 +105,6 @@ Visit `http://localhost:5173`
 
 | Variable                     | Description                           |
 | ---------------------------- | ------------------------------------- |
-| `VITE_API_URL`               | Backend API URL                       |
 | `VITE_CLERK_PUBLISHABLE_KEY` | Clerk publishable key                 |
 | `VITE_GUEST_CREDITS_TOTAL`   | Free analyses for guests (default: 5) |
 
