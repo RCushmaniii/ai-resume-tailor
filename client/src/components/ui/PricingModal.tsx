@@ -9,6 +9,7 @@ import { Button } from '@/components/ui/button';
 import { Check, Sparkles, ShieldCheck, Star, ArrowRight, Loader2 } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { useState } from 'react';
+import { API_BASE } from '@/lib/apiBase';
 
 interface PricingModalProps {
   isOpen: boolean;
@@ -40,7 +41,7 @@ export function PricingModal({ isOpen, onClose, onUpgrade }: PricingModalProps) 
     try {
       const headers: Record<string, string> = { 'Content-Type': 'application/json' };
 
-      const apiUrl = import.meta.env.VITE_API_URL || '/api';
+      const apiUrl = API_BASE;
       const response = await fetch(`${apiUrl}/checkout/create-session`, {
         method: 'POST',
         headers,

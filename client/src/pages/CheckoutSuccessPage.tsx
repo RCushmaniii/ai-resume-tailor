@@ -13,6 +13,7 @@ import { CheckCircle, Loader2, AlertCircle, ArrowRight, Sparkles } from 'lucide-
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { useSubscription } from '@/contexts/SubscriptionContext';
+import { API_BASE } from '@/lib/apiBase';
 
 interface CheckoutSuccessPageProps {
   navigate: (page: string) => void;
@@ -45,7 +46,7 @@ export function CheckoutSuccessPage({ navigate }: CheckoutSuccessPageProps) {
       }
 
       try {
-        const apiUrl = import.meta.env.VITE_API_URL || '/api';
+        const apiUrl = API_BASE;
         const response = await fetch(`${apiUrl}/checkout/session-status?session_id=${sid}`);
 
         if (!response.ok) {

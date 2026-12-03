@@ -8,7 +8,6 @@ beforeEach(() => {
 describe('validateEnv', () => {
   it('errors when VITE_CLERK_PUBLISHABLE_KEY is missing', async () => {
     vi.stubEnv('VITE_CLERK_PUBLISHABLE_KEY', '')
-    vi.stubEnv('VITE_API_URL', 'http://localhost:5000/api')
     vi.stubEnv('VITE_SENTRY_DSN', 'https://dsn.sentry.io')
     vi.stubEnv('VITE_STRIPE_PUBLISHABLE_KEY', 'pk_test')
 
@@ -25,7 +24,6 @@ describe('validateEnv', () => {
 
   it('warns when VITE_SENTRY_DSN is missing', async () => {
     vi.stubEnv('VITE_CLERK_PUBLISHABLE_KEY', 'pk_test')
-    vi.stubEnv('VITE_API_URL', 'http://localhost:5000/api')
     vi.stubEnv('VITE_SENTRY_DSN', '')
     vi.stubEnv('VITE_STRIPE_PUBLISHABLE_KEY', 'pk_test')
 
@@ -41,7 +39,6 @@ describe('validateEnv', () => {
 
   it('does not warn when all vars are set', async () => {
     vi.stubEnv('VITE_CLERK_PUBLISHABLE_KEY', 'pk_test')
-    vi.stubEnv('VITE_API_URL', 'http://localhost:5000/api')
     vi.stubEnv('VITE_SENTRY_DSN', 'https://dsn.sentry.io')
     vi.stubEnv('VITE_STRIPE_PUBLISHABLE_KEY', 'pk_test')
 

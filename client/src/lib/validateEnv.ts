@@ -11,10 +11,8 @@ export function validateEnv() {
     errors.push('VITE_CLERK_PUBLISHABLE_KEY is not set — auth will not work');
   }
 
-  // Important but has fallback
-  if (!import.meta.env.VITE_API_URL) {
-    warnings.push('VITE_API_URL not set, falling back to /api');
-  }
+  // The API base is not configurable: it is always same-origin /api
+  // (see lib/apiBase.ts), so there is nothing to validate for it.
 
   // Optional
   if (!import.meta.env.VITE_SENTRY_DSN) {
@@ -25,6 +23,6 @@ export function validateEnv() {
   }
 
   // Report
-  warnings.forEach((w) => console.warn(`[ENV] ${w}`));
-  errors.forEach((e) => console.error(`[ENV] ${e}`));
+  warnings.forEach(w => console.warn(`[ENV] ${w}`));
+  errors.forEach(e => console.error(`[ENV] ${e}`));
 }

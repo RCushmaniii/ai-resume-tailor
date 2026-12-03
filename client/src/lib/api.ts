@@ -1,5 +1,6 @@
 import { useMutation } from '@tanstack/react-query';
 import type { AnalysisResult } from './store';
+import { API_BASE } from './apiBase';
 
 interface AnalyzeResumeParams {
   resume: string;
@@ -15,7 +16,7 @@ export const api = {
    * Analyze resume against job description
    */
   analyzeResume: async (params: AnalyzeResumeParams): Promise<AnalysisResult> => {
-    const apiUrl = import.meta.env.VITE_API_URL || '/api';
+    const apiUrl = API_BASE;
     const response = await fetch(`${apiUrl}/analyze`, {
       method: 'POST',
       headers: {

@@ -11,6 +11,7 @@ import type { ReactElement } from 'react';
 import { useCallback, useState, useRef } from 'react';
 import { Upload, FileText, X, AlertCircle, CheckCircle } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
+import { API_BASE } from '@/lib/apiBase';
 
 // ═══════════════════════════════════════════════════════════════════════════
 // TYPES
@@ -120,7 +121,7 @@ export function FileUpload({
       formData.append('file', file);
 
       // Send to API
-      const apiUrl = import.meta.env.VITE_API_URL || '/api';
+      const apiUrl = API_BASE;
       const response = await fetch(`${apiUrl}/parse-resume`, {
         method: 'POST',
         body: formData,
