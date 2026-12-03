@@ -13,6 +13,7 @@ import { useAnalysisLimit } from '@/hooks/useAnalysisLimit';
 import { UpgradeRequiredModal } from '@/components/subscription/UpgradeRequiredModal';
 import { LowCreditsBanner } from '@/components/subscription/UpgradeBanner';
 import { SignIn } from '@clerk/clerk-react';
+import { API_BASE } from '@/lib/apiBase';
 
 export function Analyze() {
   const { t } = useTranslation();
@@ -89,7 +90,7 @@ export function Analyze() {
     const timeoutId = setTimeout(() => controller.abort(), 120000);
 
     try {
-      const API_URL = import.meta.env.VITE_API_URL || '/api';
+      const API_URL = API_BASE;
 
       const response = await fetchWithAuth(`${API_URL}/analyze`, {
         method: 'POST',

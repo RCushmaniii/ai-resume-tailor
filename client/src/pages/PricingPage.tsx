@@ -16,6 +16,7 @@ import { Button } from '@/components/ui/button';
 import { useAuth } from '@/lib/useAuth';
 import { toast } from 'sonner';
 import { SignIn } from '@clerk/clerk-react';
+import { API_BASE } from '@/lib/apiBase';
 
 // Load Stripe outside of component to avoid recreating on every render
 const stripePromise = loadStripe(import.meta.env.VITE_STRIPE_PUBLISHABLE_KEY || '');
@@ -55,7 +56,7 @@ export function PricingPage() {
         headers['Authorization'] = `Bearer ${token}`;
       }
 
-      const apiUrl = import.meta.env.VITE_API_URL || '/api';
+      const apiUrl = API_BASE;
       const response = await fetch(`${apiUrl}/checkout/create-session`, {
         method: 'POST',
         headers,

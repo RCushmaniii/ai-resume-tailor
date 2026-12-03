@@ -10,6 +10,7 @@
 import { createContext, useContext, useState, useEffect, useCallback, type ReactNode } from 'react';
 import { useAuth } from '@clerk/clerk-react';
 import { useUser } from '@clerk/clerk-react';
+import { API_BASE } from '@/lib/apiBase';
 
 // =========================================================================
 // TYPES & INTERFACES
@@ -168,7 +169,7 @@ export function SubscriptionProvider({ children }: SubscriptionProviderProps) {
       } else {
         // Authenticated user - fetch subscription from API
         const token = await getToken();
-        const apiUrl = import.meta.env.VITE_API_URL || '/api';
+        const apiUrl = API_BASE;
         const response = await fetch(`${apiUrl}/subscription`, {
           headers: {
             'Authorization': `Bearer ${token}`,
