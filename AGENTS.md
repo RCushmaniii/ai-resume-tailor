@@ -66,7 +66,7 @@ client/               # React 19 + Vite + TypeScript frontend
 
 server/               # Flask + Python 3.11 backend
   app.py              # Main Flask app with CORS, validation, Clerk auth
-  ai_engine.py        # OpenAI GPT-4 integration
+  ai_engine.py        # OpenAI integration (model set by OPENAI_MODEL)
   scoring_engine.py   # ATS scoring algorithm
   database.py         # Neon Postgres database helpers
   clerk_webhooks.py   # Clerk webhook handlers (user.created, etc.)
@@ -94,7 +94,7 @@ docs/                 # Comprehensive documentation
 | State    | Zustand, React Context, @tanstack/react-query                                                                    |
 | i18n     | react-i18next (EN/ES)                                                                                            |
 | Backend  | Flask 3.0, Python 3.11, Gunicorn                                                                                 |
-| AI       | OpenAI GPT-4 with structured JSON output                                                                         |
+| AI       | OpenAI gpt-5.4-mini (OPENAI_MODEL), JSON output                                                                  |
 | Auth     | Clerk (email/password, Google, LinkedIn OAuth)                                                                   |
 | Database | Neon Serverless Postgres                                                                                         |
 | Payments | Stripe (test mode; live migration pending)                                                                       |
@@ -161,12 +161,14 @@ There is no API URL setting. Every call goes to same-origin `/api` (`client/src/
 
 ```
 OPENAI_API_KEY=sk-proj-...
-OPENAI_MODEL=gpt-4o
+OPENAI_MODEL=gpt-5.4-mini
 FRONTEND_URL=https://resume.cushlabs.ai
 CLERK_SECRET_KEY=sk_...
 CLERK_WEBHOOK_SECRET=whsec_...
 DATABASE_URL=postgres://user:pass@ep-xxx.region.aws.neon.tech/neondb
 ```
+
+**Model choice (2026-12-03):** `gpt-5.4-mini`, picked over gpt-4o and the gpt-6 family by running the production prompt on each. It scored a strong match 100 twice, a clear mismatch 24, in 5-7 s, and it accepts `temperature=0`, which the "same input, same score" design relies on. It is about a third cheaper per analysis than gpt-4o. Reasoning models (gpt-5.5, gpt-6.x) also work, because `_create_extraction_completion` in `server/ai_engine.py` falls back to `reasoning_effort` when a model rejects temperature, but they were slower and the gpt-6 family had no published pricing. To change models, edit `OPENAI_MODEL` in `~/apps/cushlabs-prod-server/.env.resume-tailor` and run `docker compose up -d resume-tailor` there.
 
 ## Common Tasks
 

@@ -32,7 +32,7 @@ def validate_env():
 
     # Optional with defaults — log for visibility
     defaults = {
-        "OPENAI_MODEL": "gpt-4o",
+        "OPENAI_MODEL": "gpt-5.4-mini",
         "GUEST_CREDITS_TOTAL": "3",
         "REG_CREDITS_TOTAL": "7",
     }

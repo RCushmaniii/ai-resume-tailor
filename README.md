@@ -113,7 +113,7 @@ Visit `http://localhost:5173`
 | Variable               | Description                     |
 | ---------------------- | ------------------------------- |
 | `OPENAI_API_KEY`       | OpenAI API key                  |
-| `OPENAI_MODEL`         | Model to use (default: gpt-4o)  |
+| `OPENAI_MODEL`         | Model to use (default: gpt-5.4-mini) |
 | `FRONTEND_URL`         | Frontend origin for CORS        |
 | `CLERK_SECRET_KEY`     | Clerk secret key                |
 | `CLERK_WEBHOOK_SECRET` | Clerk webhook signing secret    |
@@ -149,7 +149,7 @@ ai-resume-tailor/
 │   └── public/                # Static assets
 ├── server/                    # Flask + Python 3.11 backend
 │   ├── app.py                 # Main Flask app with CORS, validation, Clerk auth
-│   ├── ai_engine.py           # OpenAI GPT-4 integration
+│   ├── ai_engine.py           # OpenAI integration (OPENAI_MODEL)
 │   ├── scoring_engine.py      # ATS scoring algorithm
 │   ├── database.py            # Neon Postgres database helpers
 │   ├── clerk_webhooks.py      # Clerk webhook handlers
