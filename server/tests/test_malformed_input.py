@@ -151,6 +151,34 @@ class TestRateLimitIdentity:
             self._post(client, "203.0.113.10")
         assert self._post(client, "198.51.100.20").status_code == 400
 
+    def test_analyze_has_a_daily_cap_per_ip(self, client, monkeypatch):
+        """Rotating the User-Agent must not escape the daily cost ceiling."""
+        import time as real_time
+        import types
+
+        import limits.storage.memory
+        import limits.strategies
+
+        # Drive the limiter's clock forward instead of sleeping.
+        clock = [real_time.time()]
+        fake_time = types.SimpleNamespace(time=lambda: clock[0])
+        monkeypatch.setattr(limits.storage.memory, "time", fake_time)
+        monkeypatch.setattr(limits.strategies, "time", fake_time)
+
+        statuses = []
+        for i in range(31):
+            clock[0] += 61  # step past the per-minute window each time
+            statuses.append(
+                client.post(
+                    "/api/analyze",
+                    data=json.dumps({"resume": "", "job_description": ""}),
+                    content_type="application/json",
+                    headers={"X-Forwarded-For": "203.0.113.50", "User-Agent": f"bot-{i}"},
+                ).status_code
+            )
+        assert statuses[:30] == [400] * 30
+        assert statuses[30] == 429
+
     def test_checkout_is_rate_limited(self, client):
         """Default limit is 50/hour. Before this fix the whole Stripe blueprint
         was exempt, so browser-facing checkout had no limit at all."""
