@@ -112,7 +112,6 @@ SUSPICIOUS_PATTERNS = [
     r'<object[\s\S]*?>',                   # Object tags
 ]
 
-_usage_counts_guest = {}
 
 
 def api_error(
@@ -328,13 +327,6 @@ def get_or_create_profile(user_id: str) -> dict:
     return profile
 
 
-def _get_guest_identity() -> str:
-    # remote_addr is the real client address once ProxyFix has run. Reading
-    # X-Forwarded-For directly would trust whatever the client typed whenever
-    # the app is reached without Caddy in front.
-    ip = request.remote_addr or "unknown"
-    ua = request.headers.get("User-Agent", "unknown")
-    return f"{ip}|{ua}"
 
 def contains_suspicious_content(text: str) -> bool:
     """
@@ -492,11 +484,6 @@ def dev_reset():
         return jsonify({"error": "Not available in production"}), 403
     
     logger.info("Development reset requested")
-    
-    # Reset server-side guest usage counters
-    global _usage_counts_guest
-    _usage_counts_guest.clear()
-    logger.info("Server-side guest usage counters reset")
     
     # Check if this is an API request (JSON) or a browser request
     if request.headers.get('Content-Type') == 'application/json' or request.headers.get('Accept') == 'application/json':
@@ -792,10 +779,10 @@ def me():
 
 @app.route("/api/analyze", methods=["POST"])
 # Every call costs an OpenAI request. The per-minute limit stops bursts; the
-# daily one is the cost ceiling per IP. It matters because guest credits are
-# keyed on IP + User-Agent, so rotating the User-Agent buys fresh credits and
-# only this limit bounds what one machine can spend. Pro is 50 per month, so
-# 30 per day is far above any real person's use, even several sharing an IP.
+# daily one is the cost ceiling per IP, a backstop behind per-account credits
+# (a script could otherwise spend a stream of freshly created free accounts).
+# Pro is 50 per month, so 30 per day is far above any real person's use, even
+# several sharing an IP.
 @limiter.limit("5 per minute;30 per day")
 def analyze():
     start_time = time.time()
@@ -899,84 +886,71 @@ def analyze():
             )
         
         # --- Authentication ---
+        # Signed-in only. The page has required sign-in since v2; the old
+        # anonymous path (credits keyed on IP + User-Agent, held in memory)
+        # was only reachable by scripts calling the API directly.
         token = _get_bearer_token()
-        user_id = None
-        profile = None
-        if token:
-            user_json = _validate_clerk_token(token)
-            if user_json:
-                user_id = user_json.get("id")
+        user_json = _validate_clerk_token(token) if token else None
+        user_id = user_json.get("id") if user_json else None
+        if not user_id:
+            return api_error(
+                error_code="AUTH_REQUIRED",
+                status_code=401,
+                message="Please sign in to analyze your resume.",
+                extra={"match_score": 0},
+            )
 
-        # --- Usage enforcement (database-backed for users, in-memory for guests) ---
-        if user_id:
-            try:
-                profile = get_or_create_profile(user_id)
-            except Exception as e:
-                logger.error(f"Database error loading profile for {user_id}: {e}")
-                return api_error(
-                    error_code="INTERNAL_ERROR",
-                    status_code=500,
-                    message="Server error",
-                    extra={"match_score": 0},
-                )
+        # --- Usage enforcement (database-backed) ---
+        try:
+            profile = get_or_create_profile(user_id)
+        except Exception as e:
+            logger.error(f"Database error loading profile for {user_id}: {e}")
+            return api_error(
+                error_code="INTERNAL_ERROR",
+                status_code=500,
+                message="Server error",
+                extra={"match_score": 0},
+            )
 
-            tier = profile.get("subscription_tier") or "free"
-            reset_date = profile.get("analyses_reset_date")
+        tier = profile.get("subscription_tier") or "free"
+        reset_date = profile.get("analyses_reset_date")
 
-            # Pro users: reset usage if billing period has rolled over
-            if tier == "pro" and reset_date:
-                reset_dt = reset_date if hasattr(reset_date, 'tzinfo') else datetime.fromisoformat(str(reset_date))
-                if reset_dt.tzinfo is None:
-                    reset_dt = reset_dt.replace(tzinfo=timezone.utc)
-                if datetime.now(timezone.utc) >= reset_dt:
-                    try:
-                        reset_usage(user_id)
-                        logger.info(f"Reset usage for pro user {user_id} (period expired)")
-                    except Exception as e:
-                        logger.error(f"Failed to reset usage for {user_id}: {e}")
+        # Pro users: reset usage if billing period has rolled over
+        if tier == "pro" and reset_date:
+            reset_dt = reset_date if hasattr(reset_date, 'tzinfo') else datetime.fromisoformat(str(reset_date))
+            if reset_dt.tzinfo is None:
+                reset_dt = reset_dt.replace(tzinfo=timezone.utc)
+            if datetime.now(timezone.utc) >= reset_dt:
+                try:
+                    reset_usage(user_id)
+                    logger.info(f"Reset usage for pro user {user_id} (period expired)")
+                except Exception as e:
+                    logger.error(f"Failed to reset usage for {user_id}: {e}")
 
-            # Take the credit up front, atomically, so parallel requests cannot
-            # both spend the last one. Refunded below if the analysis fails.
-            reservation = reserve_analysis_credit(user_id)
-            if not reservation:
-                total = profile.get("analyses_limit") or 0
-                error_code = (
-                    "ANALYZE_CREDITS_EXCEEDED_PRO" if tier == "pro"
-                    else "ANALYZE_CREDITS_EXCEEDED_REGISTERED"
-                )
-                return api_error(
-                    error_code=error_code,
-                    status_code=429,
-                    message="Credit limit reached",
-                    extra={
-                        "match_score": 0,
-                        "credits_total": total,
-                        "credits_used": total,
-                        "credits_remaining": 0,
-                        "subscription_tier": tier,
-                    },
-                )
-            used = reservation["analyses_used_this_period"]
-            total = reservation["analyses_limit"]
-            remaining = max(0, total - used)
-        else:
-            guest_limit = int(os.getenv("GUEST_CREDITS_TOTAL", "3"))
-            guest_id = _get_guest_identity()
-            used = int(_usage_counts_guest.get(guest_id, 0))
-            total = guest_limit
-            remaining = max(0, total - used)
-            if used >= total:
-                return api_error(
-                    error_code="ANALYZE_CREDITS_EXCEEDED_GUEST",
-                    status_code=429,
-                    message="Free limit reached. Please create an account to continue.",
-                    extra={
-                        "match_score": 0,
-                        "credits_total": total,
-                        "credits_used": used,
-                        "credits_remaining": 0,
-                    },
-                )
+        # Take the credit up front, atomically, so parallel requests cannot
+        # both spend the last one. Refunded below if the analysis fails.
+        reservation = reserve_analysis_credit(user_id)
+        if not reservation:
+            total = profile.get("analyses_limit") or 0
+            error_code = (
+                "ANALYZE_CREDITS_EXCEEDED_PRO" if tier == "pro"
+                else "ANALYZE_CREDITS_EXCEEDED_REGISTERED"
+            )
+            return api_error(
+                error_code=error_code,
+                status_code=429,
+                message="Credit limit reached",
+                extra={
+                    "match_score": 0,
+                    "credits_total": total,
+                    "credits_used": total,
+                    "credits_remaining": 0,
+                    "subscription_tier": tier,
+                },
+            )
+        used = reservation["analyses_used_this_period"]
+        total = reservation["analyses_limit"]
+        remaining = max(0, total - used)
 
         # --- Run AI analysis ---
         # Nothing the user submitted is written to the database: the site
@@ -985,15 +959,13 @@ def analyze():
         try:
             result = analyze_resume(resume_text, job_text)
         except Exception:
-            if user_id:
-                refund_analysis_credit(user_id)
+            refund_analysis_credit(user_id)
             raise
 
         # analyze_resume reports its own failures as {"error": ...} rather than
         # raising. Never charge a credit for those.
         if result.get("error"):
-            if user_id:
-                refund_analysis_credit(user_id)
+            refund_analysis_credit(user_id)
             logger.error(f"Analysis failed: {result.get('error')}")
             return api_error(
                 error_code="ANALYSIS_FAILED",
@@ -1002,17 +974,10 @@ def analyze():
                 extra={"match_score": 0},
             )
 
-        if not user_id:
-            guest_id = _get_guest_identity()
-            _usage_counts_guest[guest_id] = int(_usage_counts_guest.get(guest_id, 0)) + 1
-            used = int(_usage_counts_guest[guest_id])
-            remaining = max(0, total - used)
-
         result["credits_total"] = total
         result["credits_used"] = used
         result["credits_remaining"] = remaining
-        if profile:
-            result["subscription_tier"] = profile.get("subscription_tier", "free")
+        result["subscription_tier"] = tier
         
         # Calculate processing time (if not already included in result)
         if "processing_time_seconds" not in result:

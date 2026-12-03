@@ -10,6 +10,7 @@ import { transformAnalysisResult, type AnalysisResult } from '@/types/analysis';
 import { fetchWithAuth } from '@/lib/fetchWithAuth';
 import { useAuth } from '@/lib/useAuth';
 import { useAnalysisLimit } from '@/hooks/useAnalysisLimit';
+import { useSubscription } from '@/contexts/SubscriptionContext';
 import { UpgradeRequiredModal } from '@/components/subscription/UpgradeRequiredModal';
 import { LowCreditsBanner } from '@/components/subscription/UpgradeBanner';
 import { SignIn } from '@clerk/clerk-react';
@@ -17,7 +18,7 @@ import { API_BASE } from '@/lib/apiBase';
 
 export function Analyze() {
   const { t } = useTranslation();
-  const { user, loading: authLoading } = useAuth();
+  const { user, loading: authLoading, getToken } = useAuth();
   const [resumeText, setResumeText] = useState('');
   const [jobText, setJobText] = useState('');
   const [isAnalyzing, setIsAnalyzing] = useState(false);
@@ -25,7 +26,8 @@ export function Analyze() {
   const [error, setError] = useState<string | null>(null);
   const [isEditing, setIsEditing] = useState(false);
   const [showUpgradeModal, setShowUpgradeModal] = useState(false);
-  const { checkCanAnalyze, incrementUsage } = useAnalysisLimit();
+  const { checkCanAnalyze } = useAnalysisLimit();
+  const { refreshSubscription } = useSubscription();
 
   // Auth gate: require sign-in to use the analyzer
   if (!authLoading && !user) {
@@ -43,7 +45,10 @@ export function Analyze() {
               {t('analyze.authGate.title', 'Sign in to analyze your resume')}
             </h1>
             <p className="text-muted-foreground text-lg">
-              {t('analyze.authGate.subtitle', 'Create a free account to get 3 AI-powered resume analyses — no credit card required.')}
+              {t(
+                'analyze.authGate.subtitle',
+                'Create a free account to get 3 AI-powered resume analyses — no credit card required.'
+              )}
             </p>
           </div>
           <SignIn
@@ -92,15 +97,19 @@ export function Analyze() {
     try {
       const API_URL = API_BASE;
 
-      const response = await fetchWithAuth(`${API_URL}/analyze`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          resume: resumeText,
-          job_description: jobText
-        }),
-        signal: controller.signal
-      });
+      const response = await fetchWithAuth(
+        `${API_URL}/analyze`,
+        {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            resume: resumeText,
+            job_description: jobText,
+          }),
+          signal: controller.signal,
+        },
+        getToken
+      );
 
       clearTimeout(timeoutId);
 
@@ -108,6 +117,8 @@ export function Analyze() {
         const errorData = await response.json().catch(() => ({}));
 
         if (response.status === 429) {
+          // Credits come from the server; resync so the header badge agrees.
+          void refreshSubscription();
           setShowUpgradeModal(true);
           setIsAnalyzing(false);
           return;
@@ -124,7 +135,7 @@ export function Analyze() {
 
       setResults(displayResult);
 
-      incrementUsage();
+      void refreshSubscription();
 
       setTimeout(() => {
         const resultsElement = document.getElementById('results');
@@ -134,11 +145,10 @@ export function Analyze() {
           const offsetPosition = elementPosition + window.pageYOffset - headerOffset;
           window.scrollTo({
             top: offsetPosition,
-            behavior: 'smooth'
+            behavior: 'smooth',
           });
         }
       }, 100);
-
     } catch (err) {
       clearTimeout(timeoutId);
 
@@ -159,7 +169,6 @@ export function Analyze() {
 
       setError(message);
       console.error('Analysis error:', err);
-
     } finally {
       setIsAnalyzing(false);
       setIsEditing(false);
@@ -190,45 +199,48 @@ export function Analyze() {
           </p>
         </div>
 
-      {/* Input Section */}
-      <div id="analyze-input" className={results && !isEditing ? 'opacity-50 pointer-events-none mb-8' : 'mb-8'}>
-        <InputSection
-          resumeText={resumeText}
-          jobText={jobText}
-          isAnalyzing={isAnalyzing}
-          onResumeChange={setResumeText}
-          onJobChange={setJobText}
-          onAnalyze={handleAnalyze}
-        />
-      </div>
-
-      {/* Error Message */}
-      {error && (
-        <div className="bg-destructive/10 text-destructive px-4 py-3 rounded-lg mb-6">
-          <p>{error}</p>
+        {/* Input Section */}
+        <div
+          id="analyze-input"
+          className={results && !isEditing ? 'opacity-50 pointer-events-none mb-8' : 'mb-8'}
+        >
+          <InputSection
+            resumeText={resumeText}
+            jobText={jobText}
+            isAnalyzing={isAnalyzing}
+            onResumeChange={setResumeText}
+            onJobChange={setJobText}
+            onAnalyze={handleAnalyze}
+          />
         </div>
-      )}
 
-      {/* Loading State */}
-      {isAnalyzing && <LoadingState />}
+        {/* Error Message */}
+        {error && (
+          <div className="bg-destructive/10 text-destructive px-4 py-3 rounded-lg mb-6">
+            <p>{error}</p>
+          </div>
+        )}
 
-      {/* Low Credits Warning */}
-      {(() => {
-        const { remaining } = checkCanAnalyze();
-        if (remaining <= 2 && remaining > 0 && !results) {
-          return <LowCreditsBanner remaining={remaining} />;
-        }
-        return null;
-      })()}
+        {/* Loading State */}
+        {isAnalyzing && <LoadingState />}
 
-      {/* Results Section */}
-      {results && (
-        <ResultsSection
-          results={results}
-          onAnalyzeAgain={handleAnalyzeAgain}
-          onEditAndOptimize={handleEditAndOptimize}
-        />
-      )}
+        {/* Low Credits Warning */}
+        {(() => {
+          const { remaining } = checkCanAnalyze();
+          if (remaining <= 2 && remaining > 0 && !results) {
+            return <LowCreditsBanner remaining={remaining} />;
+          }
+          return null;
+        })()}
+
+        {/* Results Section */}
+        {results && (
+          <ResultsSection
+            results={results}
+            onAnalyzeAgain={handleAnalyzeAgain}
+            onEditAndOptimize={handleEditAndOptimize}
+          />
+        )}
       </div>
 
       {/* Upgrade Required Modal (Free -> Pro) */}
