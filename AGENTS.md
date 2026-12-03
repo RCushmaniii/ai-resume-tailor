@@ -167,7 +167,7 @@ CLERK_WEBHOOK_SECRET=whsec_...
 DATABASE_URL=postgres://user:pass@ep-xxx.region.aws.neon.tech/neondb
 ```
 
-**Model choice (2026-12-03):** `gpt-5.4-mini`, picked over gpt-4o and the gpt-6 family by running the production prompt on each. It scored a strong match 100 twice, a clear mismatch 24, in 5-7 s, and it accepts `temperature=0`, which the "same input, same score" design relies on. It is about a third cheaper per analysis than gpt-4o. Reasoning models (gpt-5.5, gpt-6.x) also work, because `_create_extraction_completion` in `server/ai_engine.py` falls back to `reasoning_effort` when a model rejects temperature, but they were slower and the gpt-6 family had no published pricing. To change models, edit `OPENAI_MODEL` in `~/apps/cushlabs-prod-server/.env.resume-tailor` and run `docker compose up -d resume-tailor` there.
+**Model choice (2026-12-02):** `gpt-5.4-mini`, picked over gpt-4o and the gpt-6 family by running the production prompt on each. It scored a strong match 100 twice, a clear mismatch 24, in 5-7 s, and it accepts `temperature=0`, which the "same input, same score" design relies on. It is about a third cheaper per analysis than gpt-4o. Reasoning models (gpt-5.5, gpt-6.x) also work, because `_create_extraction_completion` in `server/ai_engine.py` falls back to `reasoning_effort` when a model rejects temperature, but they were slower and the gpt-6 family had no published pricing. To change models, edit `OPENAI_MODEL` in `~/apps/cushlabs-prod-server/.env.resume-tailor` and run `docker compose up -d resume-tailor` there.
 
 ## Common Tasks
 
@@ -201,7 +201,7 @@ curl http://localhost:5000/api/health
 1. **Stripe and Clerk live instances** - Production runs on test instances.
 2. **Analysis History** - Needs a product decision first: the FAQ promises "We do not store your data", and `/api/analyze` stores nothing the user submitted. History means either storing only derived results (score, job title) or an explicit opt-in plus new FAQ copy.
 
-**Signed-in credits (done 2026-12-03):** `/api/analyze` requires a Clerk token (401 `AUTH_REQUIRED` otherwise). The first request creates the profile (`get_or_create_profile` in `server/app.py`); nothing depends on the Clerk `user.created` webhook, which never delivered. A credit is reserved atomically before the OpenAI call and refunded if the analysis fails. Free = 3 total, Pro = 50 per period (`server/database.py`).
+**Signed-in credits (done 2026-12-02):** `/api/analyze` requires a Clerk token (401 `AUTH_REQUIRED` otherwise). The first request creates the profile (`get_or_create_profile` in `server/app.py`); nothing depends on the Clerk `user.created` webhook, which never delivered. A credit is reserved atomically before the OpenAI call and refunded if the analysis fails. Free = 3 total, Pro = 50 per period (`server/database.py`).
 
 Sentry is done for the backend (`server/app.py`) and the frontend (`client/src/lib/sentry.ts`).
 
