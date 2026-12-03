@@ -734,7 +734,12 @@ def me():
         )
 
 @app.route("/api/analyze", methods=["POST"])
-@limiter.limit("5 per minute")
+# Every call costs an OpenAI request. The per-minute limit stops bursts; the
+# daily one is the cost ceiling per IP. It matters because guest credits are
+# keyed on IP + User-Agent, so rotating the User-Agent buys fresh credits and
+# only this limit bounds what one machine can spend. Pro is 50 per month, so
+# 30 per day is far above any real person's use, even several sharing an IP.
+@limiter.limit("5 per minute;30 per day")
 def analyze():
     start_time = time.time()
     logger.info("Received analyze request")
