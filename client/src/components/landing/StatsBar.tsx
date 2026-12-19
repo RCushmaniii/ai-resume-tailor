@@ -5,20 +5,20 @@ export function StatsBar() {
 
   const stats = [
     {
-      value: '10,000+',
-      label: t('landing.stats.resumesAnalyzed'),
+      value: '0–100',
+      label: t('landing.stats.matchScore'),
     },
     {
-      value: '85%',
-      label: t('landing.stats.averageMatchScore'),
+      value: '3',
+      label: t('landing.stats.freeAnalyses'),
     },
     {
-      value: '60 sec',
-      label: t('landing.stats.averageAnalysisTime'),
+      value: '2',
+      label: t('landing.stats.languages'),
     },
     {
-      value: '100%',
-      label: t('landing.stats.freeForever'),
+      value: '0',
+      label: t('landing.stats.resumesStored'),
     },
   ];
 

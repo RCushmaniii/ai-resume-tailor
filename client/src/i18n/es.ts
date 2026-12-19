@@ -200,22 +200,20 @@ export const es = {
       cta: "Analizar mi CV gratis",
       secondaryCta: "Mira cómo funciona",
       seoHeading: "Verificador Gratuito de CV para ATS y Optimizador de Palabras Clave",
-      seoCopy: "La mayoría de los CVs son rechazados por los Sistemas de Seguimiento de Candidatos antes de que un humano los lea. AI Resume Tailor analiza tu CV contra cualquier descripción de trabajo, identifica palabras clave faltantes y te muestra exactamente cómo mejorar tu puntuación de coincidencia — todo en menos de 60 segundos. Ya seas ingeniero de software, especialista en marketing, enfermero o gerente de proyectos, nuestra IA entiende tu industria y te da recomendaciones personalizadas para pasar el ATS y llegar a la entrevista.",
-      socialProofPrefix: "Usado por",
-      socialProofHighlight: "10,000+",
-      socialProofSuffix: "personas buscando chamba",
+      seoCopy: "Las empresas usan Sistemas de Seguimiento de Candidatos para ordenar y buscar solicitudes, y un CV sin los términos de la vacante es fácil de pasar por alto. AI Resume Tailor analiza tu CV contra cualquier descripción de trabajo, identifica palabras clave faltantes y te muestra exactamente cómo mejorar tu puntuación de coincidencia — todo en menos de 60 segundos. Ya seas ingeniero de software, especialista en marketing, enfermero o gerente de proyectos, nuestra IA entiende tu industria y te da recomendaciones personalizadas.",
+      privacyNote: "Tu CV nunca se almacena.",
       heroImageAlt: "Análisis profesional de CV",
       floatingBadgeMatch: "85% de match",
-      floatingBadgeLabel: "Promedio",
+      floatingBadgeLabel: "Resultado de ejemplo",
     },
     problem: {
       heading: "¿Por qué no te están llamando a entrevistas?",
       subheading: "Hasta candidatos calificados se quedan atorados en el primer filtro",
       cards: {
         atsRejection: {
-          title: "Rechazo por ATS",
+          title: "Filtro del ATS",
           description:
-            "El 75% de los CVs se rechaza automáticamente por sistemas ATS antes de que alguien los vea.",
+            "Las empresas usan sistemas ATS para ordenar y buscar CVs. Si el tuyo no coincide con la vacante, es fácil que no lo vean.",
         },
         missingKeywords: {
           title: "Faltan palabras clave",
@@ -250,7 +248,7 @@ export const es = {
           description: "Recibe 3–5 tips accionables para mejorar tu CV al momento.",
         },
         private: {
-          title: "100% privado",
+          title: "Privado por diseño",
           description: "No guardamos ni compartimos nada. Tu información se queda contigo.",
         },
         free: {
@@ -280,10 +278,10 @@ export const es = {
       cta: "Probarlo gratis",
     },
     stats: {
-      resumesAnalyzed: "CVs analizados",
-      averageMatchScore: "Match promedio",
-      averageAnalysisTime: "Tiempo promedio de análisis",
-      freeForever: "100% Privado y Seguro",
+      matchScore: "Escala de compatibilidad",
+      freeAnalyses: "Análisis gratis",
+      languages: "Idiomas: español e inglés",
+      resumesStored: "CVs almacenados",
     },
     faq: {
       heading: "Preguntas frecuentes",
@@ -303,11 +301,11 @@ export const es = {
         },
         q4: {
           question: "¿Qué tan preciso es el análisis?",
-          answer: "Nuestro sistema imita los algoritmos exactos de coincidencia de palabras clave utilizados por los modernos Sistemas de Seguimiento de Candidatos (ATS). Aunque ninguna herramienta garantiza una oferta de trabajo, alcanzar una puntuación de coincidencia alta aumenta significativamente tus posibilidades de ser visto por un reclutador humano.",
+          answer: "Comparamos las habilidades y los términos de la vacante con lo que dice tu CV y calculamos qué tanto coinciden. Cada empresa configura su Sistema de Seguimiento de Candidatos (ATS) a su manera, así que toma el puntaje como una guía de lo que falta, no como una predicción del resultado.",
         },
         q5: {
           question: "¿Puedo analizar múltiples currículums?",
-          answer: "Sí. Puedes ejecutar tantos análisis como necesites para adaptar tu currículum a diferentes solicitudes de trabajo.",
+          answer: "Sí. Cada análisis compara un CV con una vacante. Tienes 3 análisis gratis, y Pro incluye 50 al mes.",
         },
         q6: {
           question: "¿Necesito crear una cuenta?",
@@ -323,7 +321,7 @@ export const es = {
       cta: "Analizar mi CV gratis",
       trustNoCreditCard: "Sin tarjeta",
       trustNoSignup: "Gratis para empezar",
-      trustPrivate: "100% privado",
+      trustPrivate: "No se guarda nada",
     },
   },
   footer: {
@@ -448,10 +446,9 @@ export const es = {
   },
   pricing: {
     title: "Desbloquea el CV Perfecto",
-    subtitle: "Consigue trabajo más rápido con optimización de IA.",
+    subtitle: "Más análisis y todas las funciones Pro.",
     annualOption: "o $79/año (ahorra 45%)",
     includes: "50 análisis/mes + todas las funciones Pro",
-    socialProof: "Únete a 500+ profesionales que consiguieron trabajo más rápido",
     cta: "Actualizar y Desbloquear",
     secure: "Pago Seguro con SSL",
     guarantee: "Garantía de devolución de 30 días",
@@ -465,8 +462,8 @@ export const es = {
       rewriteDesc: "Integra palabras clave faltantes de forma natural en tus puntos.",
       coverLetter: "Generador de Carta de Presentación",
       coverLetterDesc: "Personalizada para esta vacante específica.",
-      score: "Mejora de Puntaje Garantizada",
-      scoreDesc: "Alcanza 95%+ de match para pasar filtros ATS.",
+      score: "Qué te falta, con claridad",
+      scoreDesc: "Ve qué corregir primero para subir tu puntaje.",
     },
     authGate: {
       title: "Inicia sesión para actualizar",

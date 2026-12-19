@@ -79,11 +79,8 @@ export function Hero() {
               </a>
             </div>
 
-            {/* Social Proof */}
             <p className="text-sm text-slate-500">
-              ✨ {t('landing.hero.socialProofPrefix')}{' '}
-              <span className="font-semibold text-slate-700">{t('landing.hero.socialProofHighlight')}</span>{' '}
-              {t('landing.hero.socialProofSuffix')}
+              {t('landing.hero.privacyNote')}
             </p>
           </div>
 
