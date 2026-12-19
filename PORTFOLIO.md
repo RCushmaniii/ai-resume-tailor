@@ -5,14 +5,14 @@
 portfolio_enabled: true
 portfolio_priority: 10
 portfolio_featured: false
-portfolio_last_reviewed: "2026-09-13"
+portfolio_last_reviewed: "2026-12-18"
 
 title: 'AI Resume Tailor'
-tagline: 'AI-powered ATS resume optimization with bilingual support and instant feedback'
+tagline: 'Compares a resume with a job posting and shows what is missing, in English or Spanish'
 slug: 'ai-resume-tailor'
 
 category: 'AI Automation'
-target_audience: 'Job seekers who want to understand why ATS systems reject their resumes'
+target_audience: 'Job seekers who want to see how well their resume matches a specific job'
 tags:
   - 'ai'
   - 'saas'
@@ -52,31 +52,29 @@ demo_url: 'https://resume.cushlabs.ai/analyze'
 case_study_url: ''
 
 problem_solved: |
-  Over 75% of resumes are rejected by Applicant Tracking Systems before a human ever sees them.
-  Job seekers submit into a black box with no visibility into why they're filtered out. Existing
-  tools charge upfront, require accounts, or provide generic advice not tied to the specific posting.
-  The Latin American market is further underserved by English-only tools.
+  Employers use Applicant Tracking Systems to sort and search applications, and job seekers rarely
+  learn how their resume compared with the posting. Much of the advice they find is generic, not tied
+  to the specific job, and written only in English.
 
 solution: |
   The model returns structured JSON with a match score, keyword gaps, and severity-coded
-  suggestions, all parsed into type-safe TypeScript interfaces on the frontend. Guests
-  get 5 free analyses with no account required, so the product delivers value before
-  asking for anything in return. Full bilingual i18n makes English and Spanish first-class
-  citizens across every UI element, error message, and analysis output, and a privacy-first
-  architecture never persists resume data.
+  suggestions, all parsed into type-safe TypeScript interfaces on the frontend. A free
+  account includes 3 analyses, with credits reserved on the server and refunded if an
+  analysis fails. The interface, the error messages and the analysis itself work in English
+  and Spanish, and the resume text is never saved to the database.
 
 key_outcomes:
-  - 'Structured ATS feedback in under 10 seconds'
-  - '5 free analyses before any signup prompt — value delivered first'
-  - 'Zero resume data stored — privacy by architecture'
+  - 'A match score, missing keywords and prioritized fixes for one specific job posting'
+  - '3 free analyses with a free account, no credit card'
+  - 'Resume text is never saved to the database'
   - 'Full EN/ES bilingual coverage across UI and AI-generated analysis'
-  - 'Guest-to-paid conversion funnel with embedded Stripe checkout'
+  - 'Server-side credits: reserved before an analysis, refunded if it fails'
 
 metrics:
-  - 'Structured, actionable ATS feedback delivered in under 10 seconds'
-  - '5 free analyses with no signup, no email, and no commitment'
-  - 'Native Spanish support — not machine-translated afterthoughts'
-  - 'Zero data retention — resume text is never persisted'
+  - 'Analysis returned in 5 to 7 seconds when benchmarked on the production server'
+  - 'Three models benchmarked on strong-match and mismatch resumes before one was chosen'
+  - 'English and Spanish across the interface and the AI analysis'
+  - 'Resume text never written to the database'
 
 tech_stack:
   - 'React 19'
@@ -113,28 +111,27 @@ health_status:
 
 ## Overview
 
-AI Resume Tailor is a bilingual SaaS application that helps job seekers understand exactly why their resumes get rejected by Applicant Tracking Systems and what to do about it. Users paste their resume and a job description, and the system returns a structured analysis with a match score, missing keywords, and severity-coded suggestions.
+AI Resume Tailor is a bilingual SaaS application that shows job seekers how their resume compares with a specific job posting and what to fix first. Users paste their resume and a job description, and the system returns a structured analysis with a match score, missing keywords, and severity-coded suggestions.
 
-The application runs a React 19 frontend and a Flask backend, self-hosted on a Hetzner VPS behind Caddy. The AI engine uses OpenAI language models (currently gpt-5.4-mini) with structured JSON output and ATS-focused prompts to deliver deterministic, actionable feedback. Authentication is handled by Clerk (Google, LinkedIn, email/password), payments by Stripe with embedded checkout, and user data lives in Neon serverless Postgres.
+The application runs a React 19 frontend and a Flask backend, self-hosted on a Hetzner VPS behind Caddy. The AI engine uses OpenAI language models (currently gpt-5.4-mini) with structured JSON output and ATS-focused prompts to keep results consistent from run to run. Authentication is handled by Clerk (Google, LinkedIn, email/password), payments by Stripe embedded checkout (running in test mode, so nobody is charged yet), and user data lives in Neon serverless Postgres.
 
-The product is designed around zero friction — guests get 5 free analyses with no signup required. Privacy is enforced by architecture: no resume data is stored, and all processing happens in real time.
+A free account includes 3 analyses. Privacy is a design decision: resume text is never saved to the database, and each analysis runs in a single request.
 
 ## The Challenge
 
 - **ATS Black Box:** Job seekers submit resumes into systems they can't see. Most have no way to know whether their resume will pass keyword filters.
 - **Generic Advice:** Existing resume tools provide surface-level feedback rather than job-specific, keyword-level analysis tied to the actual posting.
-- **Friction Barriers:** Competing tools require account creation or payment before delivering any value.
 - **Language Gap:** The Latin American job market is underserved by English-only tools.
 
 ## The Solution
 
 **Structured ATS Analysis:** The model returns structured JSON with a match score, keyword gaps, and severity-coded suggestions — all parsed into type-safe TypeScript interfaces on the frontend.
 
-**Zero-Friction Access:** Guest users get 5 free analyses with no account required. The product delivers value before asking for anything in return.
+**Credits That Hold Up:** Each account gets 3 free analyses. The server reserves the credit before calling the model and refunds it if the analysis fails.
 
 **Bilingual by Design:** Full i18n coverage across every UI element, error message, and analysis output. English and Spanish are first-class citizens.
 
-**Privacy-First Architecture:** No resume data is persisted. Analysis happens in a single request/response cycle.
+**Privacy-First Architecture:** Resume text is not written to the database. Analysis happens in a single request/response cycle.
 
 ## Technical Highlights
 
@@ -142,24 +139,24 @@ The product is designed around zero friction — guests get 5 free analyses with
 - **Type-Safe API Contract:** TypeScript interfaces with union types and transformation functions for backward compatibility
 - **Modular Analysis Engine:** Separate scoring, keyword extraction, and suggestion modules — each independently testable
 - **Severity-Coded UI:** Red/amber/blue visual hierarchy maps directly to AI output severity levels
-- **Embedded Stripe Checkout:** Guest-to-paid conversion with post-payment account creation
-- **Clerk Webhook Pipeline:** Automatic profile provisioning in Neon Postgres across all auth methods
+- **Embedded Stripe Checkout:** Payment flow built into the app, currently in test mode
+- **Profiles Created on First Use:** The backend creates the Neon Postgres profile on a user's first signed-in request, so sign-up never depends on a webhook arriving
 - **Skeleton Loading States:** Layout-perfect skeletons matching final render dimensions — zero layout shift
 
 ## Results
 
 **For the End User:**
 
-- Structured, actionable ATS feedback in under 10 seconds
-- 5 free analyses with no signup, no email, no commitment
-- Native Spanish support — not machine-translated afterthoughts
-- Zero data retention — resume text never persisted
+- A match score, missing keywords and prioritized fixes in seconds
+- 3 free analyses with a free account, no credit card
+- English and Spanish across the interface and the analysis
+- Resume text never saved to the database
 
 **Technical Demonstration:**
 
 - Full-stack production SaaS with AI, auth, payments, and database
 - Clean separation between AI engine, scoring logic, and presentation layer
 - Internationalization architecture that scales to additional languages without refactoring
-- Privacy-by-design approach that eliminates an entire category of data liability
+- Privacy-by-design approach that avoids holding personal data it does not need
 
-This project demonstrates end-to-end product engineering: from AI prompt design through payment integration to bilingual UX — shipping a production SaaS that solves a real problem for a real audience.
+This project demonstrates end-to-end product engineering: from AI prompt design through payment integration to bilingual UX — a full-stack SaaS built and operated by one person.

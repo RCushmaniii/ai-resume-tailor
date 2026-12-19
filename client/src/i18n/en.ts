@@ -203,22 +203,20 @@ export const en = {
       cta: "Analyze My Resume Free",
       secondaryCta: "See how it works",
       seoHeading: "Free ATS Resume Checker & Keyword Optimizer",
-      seoCopy: "Most resumes get rejected by Applicant Tracking Systems before a human ever reads them. AI Resume Tailor analyzes your resume against any job description, identifies missing keywords, and shows you exactly how to improve your match score — all in under 60 seconds. Whether you're a software engineer, marketer, nurse, or project manager, our AI understands your industry and gives you actionable, personalized recommendations to get past the ATS and into the interview.",
-      socialProofPrefix: "Used by",
-      socialProofHighlight: "10,000+",
-      socialProofSuffix: "job seekers",
+      seoCopy: "Employers use Applicant Tracking Systems to sort and search applications, and a resume that misses the terms in the job posting is easy to overlook. AI Resume Tailor analyzes your resume against any job description, identifies missing keywords, and shows you exactly how to improve your match score — all in under 60 seconds. Whether you're a software engineer, marketer, nurse, or project manager, our AI understands your industry and gives you actionable, personalized recommendations.",
+      privacyNote: "Your resume is never stored.",
       heroImageAlt: "Professional resume analysis",
       floatingBadgeMatch: "85% Match",
-      floatingBadgeLabel: "Average Score",
+      floatingBadgeLabel: "Example result",
     },
     problem: {
       heading: "Why Aren’t You Getting Interviews?",
       subheading: "Even qualified candidates struggle to get past the first filter",
       cards: {
         atsRejection: {
-          title: "ATS Rejection",
+          title: "ATS Screening",
           description:
-            "75% of resumes get auto-rejected by applicant tracking systems before a human ever sees them.",
+            "Employers use applicant tracking systems to sort and search resumes. If yours doesn’t match the posting, it’s easy to miss.",
         },
         missingKeywords: {
           title: "Missing Keywords",
@@ -253,7 +251,7 @@ export const en = {
           description: "Receive 3-5 actionable tips to improve your resume instantly.",
         },
         private: {
-          title: "100% Private",
+          title: "Private by Design",
           description: "Nothing is stored or shared. Your data stays completely confidential.",
         },
         free: {
@@ -282,10 +280,10 @@ export const en = {
       cta: "Try It Now Free",
     },
     stats: {
-      resumesAnalyzed: "Resumes Analyzed",
-      averageMatchScore: "Average Match Score",
-      averageAnalysisTime: "Average Analysis Time",
-      freeForever: "Private & Secure",
+      matchScore: "Match Score Scale",
+      freeAnalyses: "Free Analyses",
+      languages: "Languages: English & Spanish",
+      resumesStored: "Resumes Stored",
     },
     faq: {
       heading: "Frequently Asked Questions",
@@ -305,11 +303,11 @@ export const en = {
         },
         q4: {
           question: "How accurate is the analysis?",
-          answer: "Our system mimics the exact keyword-matching algorithms used by modern Applicant Tracking Systems (ATS). While no tool guarantees a job offer, hitting a high match score significantly increases your chances of being seen by a human recruiter.",
+          answer: "We compare the skills and terms in the job posting with what your resume says, and score how well they line up. Every employer sets up its Applicant Tracking System (ATS) differently, so treat the score as a guide to what’s missing, not a prediction of the result.",
         },
         q5: {
           question: "Can I analyze multiple resumes?",
-          answer: "Yes. You can run as many analyses as you need to tailor your resume for different job applications.",
+          answer: "Yes. Each analysis compares one resume with one job posting. You get 3 free analyses, and Pro includes 50 per month.",
         },
         q6: {
           question: "Do I need to create an account?",
@@ -325,7 +323,7 @@ export const en = {
       cta: "Analyze My Resume Free",
       trustNoCreditCard: "No Credit Card",
       trustNoSignup: "Free to Start",
-      trustPrivate: "100% Private",
+      trustPrivate: "Nothing Stored",
     },
   },
   footer: {
@@ -450,10 +448,9 @@ export const en = {
   },
   pricing: {
     title: "Unlock the Perfect Resume",
-    subtitle: "Get hired faster with AI-powered optimization.",
+    subtitle: "More analyses and every Pro feature.",
     annualOption: "or $79/year (save 45%)",
     includes: "50 analyses/month + all Pro features",
-    socialProof: "Join 500+ professionals who got hired faster",
     cta: "Upgrade & Unlock Now",
     secure: "Secure SSL Encrypted Payment",
     guarantee: "30-day money-back guarantee",
@@ -467,8 +464,8 @@ export const en = {
       rewriteDesc: "Instantly integrate missing keywords naturally into your bullet points.",
       coverLetter: "Custom Cover Letter Generator",
       coverLetterDesc: "Personalized for this specific job description.",
-      score: "Guaranteed Score Boost",
-      scoreDesc: "Reach 95%+ match to pass ATS filters.",
+      score: "Clear Score Gaps",
+      scoreDesc: "See what to fix first to raise your match score.",
     },
     authGate: {
       title: "Sign in to upgrade",

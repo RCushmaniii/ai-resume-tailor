@@ -1,6 +1,6 @@
 # AI Resume Tailor - Portfolio Project
 
-Here's the thing: 75% of resumes never reach human eyes. They're filtered out by automated systems that speak a language job seekers don't understand.
+Employers sort and search applications with software, and job seekers rarely learn how their resume compared with the posting.
 
 I built AI Resume Tailor to translate that language into clear, actionable feedback.
 

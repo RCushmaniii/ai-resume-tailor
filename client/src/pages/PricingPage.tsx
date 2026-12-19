@@ -40,8 +40,8 @@ export function PricingPage() {
       subtext: t('pricing.benefits.coverLetterDesc', 'Personalized for this specific job description.')
     },
     {
-      text: t('pricing.benefits.score', 'Guaranteed Score Boost'),
-      subtext: t('pricing.benefits.scoreDesc', 'Reach 95%+ match to pass ATS filters.')
+      text: t('pricing.benefits.score', 'Clear Score Gaps'),
+      subtext: t('pricing.benefits.scoreDesc', 'See what to fix first to raise your match score.')
     },
   ];
 
@@ -209,18 +209,6 @@ export function PricingPage() {
           <p className="text-center text-xs text-gray-400 mt-1">
             {t('pricing.includes', '50 analyses/month + all Pro features')}
           </p>
-        </div>
-
-        {/* Social Proof */}
-        <div className="bg-indigo-50 rounded-lg p-3 mb-6 flex items-center justify-center gap-4">
-          <div className="flex items-center gap-1">
-            {[...Array(5)].map((_, i) => (
-              <Star key={i} className="w-4 h-4 text-yellow-500 fill-yellow-500" />
-            ))}
-          </div>
-          <span className="text-xs text-indigo-700 font-medium">
-            {t('pricing.socialProof', 'Join 500+ professionals who got hired faster')}
-          </span>
         </div>
 
         {/* Call to Action */}
